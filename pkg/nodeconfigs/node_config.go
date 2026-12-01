@@ -596,7 +596,10 @@ func (this *NodeConfig) Save() error {
 		return err
 	}
 
-	return os.WriteFile(Tea.ConfigFile("node.json"), append(headerData, encodedData...), 0777)
+	// The header carries base64(NodeId|Secret) and the body is keyed on the
+	// secret, so node.json must stay owner-only: 0777 let any local user read
+	// the credential and rewrite the node's configuration.
+	return os.WriteFile(Tea.ConfigFile("node.json"), append(headerData, encodedData...), 0600)
 }
 
 // PaddedId 获取填充后的ID
