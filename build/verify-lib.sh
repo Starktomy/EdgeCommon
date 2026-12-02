@@ -59,7 +59,7 @@ verify_race() {
         ./internal/rpc/utils ./internal/db/models ./internal/rpc/services ./internal/setup ./internal/tasks \
         -run '^(TestSecurity|TestValidateRoleSubject)'
       verify_run_race ./internal/utils/securefs ./internal/configs ./internal/instances ./cmd/edge-instance-installer \
-        ./internal/cpbridge -run '^TestSecurity'
+        ./internal/cpbridge ./internal/bgp/gateway -run '^TestSecurity'
       ;;
     EdgeAdmin)
       verify_run_race ./internal/csrf ./internal/utils/upgradesecurity \
