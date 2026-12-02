@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"reflect"
 	"strconv"
 	"strings"
@@ -598,8 +599,43 @@ func (this *NodeConfig) Save() error {
 
 	// The header carries base64(NodeId|Secret) and the body is keyed on the
 	// secret, so node.json must stay owner-only: 0777 let any local user read
-	// the credential and rewrite the node's configuration.
-	return os.WriteFile(Tea.ConfigFile("node.json"), append(headerData, encodedData...), 0600)
+	// the credential and rewrite the node's configuration. Use atomic replace
+	// so upgrades also tighten permissions on pre-existing files.
+	return writeFileAtomic0600(Tea.ConfigFile("node.json"), append(headerData, encodedData...))
+}
+
+func writeFileAtomic0600(path string, data []byte) error {
+	dir := filepath.Dir(path)
+	tmp, err := os.CreateTemp(dir, ".node.json.*.tmp")
+	if err != nil {
+		return err
+	}
+	tmpPath := tmp.Name()
+	cleanup := func() {
+		_ = tmp.Close()
+		_ = os.Remove(tmpPath)
+	}
+	if err = tmp.Chmod(0o600); err != nil {
+		cleanup()
+		return err
+	}
+	if _, err = tmp.Write(data); err != nil {
+		cleanup()
+		return err
+	}
+	if err = tmp.Sync(); err != nil {
+		cleanup()
+		return err
+	}
+	if err = tmp.Close(); err != nil {
+		_ = os.Remove(tmpPath)
+		return err
+	}
+	if err = os.Rename(tmpPath, path); err != nil {
+		_ = os.Remove(tmpPath)
+		return err
+	}
+	return nil
 }
 
 // PaddedId 获取填充后的ID

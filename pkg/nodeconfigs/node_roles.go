@@ -15,4 +15,5 @@ const (
 	NodeRoleCluster   NodeRole = "cluster"
 	NodeRoleAuthority NodeRole = "authority"
 	NodeRoleReport    NodeRole = "report"
+	NodeRoleRouter    NodeRole = "router"
 )
